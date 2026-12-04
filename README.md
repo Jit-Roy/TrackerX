@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/img/Banner.png" alt="TrackerX Banner">
+  <img src="docs/img/logo.png" alt="TrackerX Logo" width="160">
 </p>
 
 <p align="center">

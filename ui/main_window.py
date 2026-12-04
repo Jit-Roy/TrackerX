@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from PySide6.QtWidgets import QHBoxLayout, QMainWindow, QStackedWidget, QWidget
-from PySide6.QtCore import QSettings
+from PySide6.QtWidgets import QApplication, QHBoxLayout, QMainWindow, QStackedWidget, QWidget
+from PySide6.QtCore import QSettings, Qt
 from PySide6.QtGui import QCloseEvent
 
 from .helper.icons import build_orbit_icon
@@ -20,7 +20,8 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.service = service
         self.setWindowTitle("TrackerX")
-        self.setWindowIcon(build_orbit_icon(128))
+        app_icon = QApplication.windowIcon()
+        self.setWindowIcon(app_icon if not app_icon.isNull() else build_orbit_icon(256))
         self.resize(1520, 960)
         self._build_ui()
         self._wire_services()
@@ -41,6 +42,11 @@ class MainWindow(QMainWindow):
     def showEvent(self, event):
         super().showEvent(event)
         self._apply_dwm_titlebar()
+
+    def setWindowIcon(self, icon) -> None:
+        super().setWindowIcon(icon)
+        if self.testAttribute(Qt.WidgetAttribute.WA_WState_Created):
+            self._apply_dwm_titlebar()
 
     def _apply_dwm_titlebar(self):
         import sys
