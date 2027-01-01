@@ -1,12 +1,10 @@
-from __future__ import annotations
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 
-import sqlite3
-from contextlib import contextmanager
-from pathlib import Path
-from typing import Iterator
+use rusqlite::{Connection, Result};
 
-
-SCHEMA_SQL = """
+pub const SCHEMA_SQL: &str = r#"
 PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS settings (
@@ -115,60 +113,78 @@ CREATE TABLE IF NOT EXISTS note_nodes (
     updated_at TEXT    NOT NULL DEFAULT '',
     FOREIGN KEY(parent_id) REFERENCES note_nodes(id) ON DELETE CASCADE
 );
-"""
+"#;
 
+#[derive(Clone)]
+pub struct Database {
+    pub path: PathBuf,
+    conn: Arc<Mutex<Connection>>,
+}
 
-class Database:
-    def __init__(self, path: str | Path) -> None:
-        self.path = Path(path)
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        self._initialize()
-
-    def connect(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(self.path)
-        conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA foreign_keys = ON")
-        return conn
-
-    @contextmanager
-    def session(self) -> Iterator[sqlite3.Connection]:
-        conn = self.connect()
-        try:
-            yield conn
-            conn.commit()
-        except Exception:
-            conn.rollback()
-            raise
-        finally:
-            conn.close()
-
-    def _initialize(self) -> None:
-        conn = self.connect()
-        try:
-            conn.executescript(SCHEMA_SQL)
-            self._upgrade_schema(conn)
-            self._seed_settings(conn)
-            self._seed_reference_data(conn)
-            conn.commit()
-        finally:
-            conn.close()
-
-    def _upgrade_schema(self, conn: sqlite3.Connection) -> None:
-        columns = [row[1] for row in conn.execute("PRAGMA table_info(tasks)").fetchall()]
-        if "tracked_seconds" not in columns:
-            conn.execute("ALTER TABLE tasks ADD COLUMN tracked_seconds INTEGER NOT NULL DEFAULT 0")
-
-    def _seed_settings(self, conn: sqlite3.Connection) -> None:
-        defaults = {
-            "theme": "dark",
-            "daily_review_hour": "21",
-            "weekly_review_day": "6",
-            "monthly_review_day": "1",
-            "xp_per_task": "10",
-            "xp_per_streak_day": "3",
+impl Database {
+    pub fn new(path: impl AsRef<Path>) -> Result<Self> {
+        let path = path.as_ref().to_path_buf();
+        if let Some(parent) = path.parent() {
+            let _ = fs::create_dir_all(parent);
         }
-        for key, value in defaults.items():
-            conn.execute("INSERT OR IGNORE INTO settings(key, value) VALUES (?, ?)", (key, value))
+        let conn = Connection::open(&path)?;
+        conn.execute_batch("PRAGMA foreign_keys = ON;")?;
+        let db = Self {
+            path,
+            conn: Arc::new(Mutex::new(conn)),
+        };
+        db.initialize()?;
+        Ok(db)
+    }
 
-    def _seed_reference_data(self, conn: sqlite3.Connection) -> None:
-        del conn
+    pub fn session<F, R>(&self, f: F) -> Result<R>
+    where
+        F: FnOnce(&mut Connection) -> Result<R>,
+    {
+        let mut conn = self.conn.lock().expect("database mutex poisoned");
+        conn.execute_batch("PRAGMA foreign_keys = ON;")?;
+        f(&mut conn)
+    }
+
+    fn initialize(&self) -> Result<()> {
+        self.session(|conn| {
+            conn.execute_batch(SCHEMA_SQL)?;
+            Self::upgrade_schema(conn)?;
+            Self::seed_settings(conn)?;
+            Ok(())
+        })
+    }
+
+    fn upgrade_schema(conn: &mut Connection) -> Result<()> {
+        let mut stmt = conn.prepare("PRAGMA table_info(tasks)")?;
+        let columns: Vec<String> = stmt
+            .query_map([], |row| row.get::<_, String>(1))?
+            .filter_map(Result::ok)
+            .collect();
+        if !columns.iter().any(|c| c == "tracked_seconds") {
+            conn.execute(
+                "ALTER TABLE tasks ADD COLUMN tracked_seconds INTEGER NOT NULL DEFAULT 0",
+                [],
+            )?;
+        }
+        Ok(())
+    }
+
+    fn seed_settings(conn: &mut Connection) -> Result<()> {
+        let defaults = [
+            ("theme", "dark"),
+            ("daily_review_hour", "21"),
+            ("weekly_review_day", "6"),
+            ("monthly_review_day", "1"),
+            ("xp_per_task", "10"),
+            ("xp_per_streak_day", "3"),
+        ];
+        for (key, value) in defaults {
+            conn.execute(
+                "INSERT OR IGNORE INTO settings(key, value) VALUES (?1, ?2)",
+                [key, value],
+            )?;
+        }
+        Ok(())
+    }
+}

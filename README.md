@@ -3,13 +3,13 @@
 </p>
 
 <p align="center">
-  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white" alt="Python 3.10+"></a>
-  <a href="https://doc.qt.io/qtforpython-6/"><img src="https://img.shields.io/badge/GUI-PySide6-41CD52?logo=qt&logoColor=white" alt="PySide6"></a>
-  <a href="https://pyinstaller.org/"><img src="https://img.shields.io/badge/Build-PyInstaller-425B9C" alt="PyInstaller"></a>
+  <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/Rust-2024-orange?logo=rust&logoColor=white" alt="Rust"></a>
+  <a href="https://github.com/emilk/egui"><img src="https://img.shields.io/badge/GUI-egui%20%2F%20eframe-1f1f23?logo=rust&logoColor=white" alt="egui"></a>
+  <a href="https://github.com/Jit-Roy/TrackerX/releases/tag/v1"><img src="https://img.shields.io/badge/Release-v1-D62839" alt="Release v1"></a>
   <a href="https://github.com/Jit-Roy/TrackerX/stargazers"><img src="https://img.shields.io/github/stars/Jit-Roy/TrackerX?style=flat&logo=github" alt="GitHub stars"></a>
 </p>
 
-TrackerX is a local-first, privacy-focused desktop productivity suite built with Python and PySide6. It provides a comprehensive set of tools to help you manage your daily tasks, habits, projects, and personal journal, all in one sleek, modern desktop application.
+TrackerX is a local-first, privacy-focused desktop productivity suite built with **Rust** and **egui (`eframe`)**. It provides a comprehensive set of tools to help you manage your daily tasks, habits, weekly plans, projects, notes, and personal journal in a clean, minimal desktop application.
 
 ## 📸 Screenshots
 
@@ -22,21 +22,24 @@ TrackerX is a local-first, privacy-focused desktop productivity suite built with
 
 ## 🌟 Features
 
-- **Habit Tracking**: Build and maintain positive habits with an intuitive tracker.
-- **Task Planner**: Organize your daily schedule and to-do lists effectively.
-- **Project Management**: Break down large goals into manageable projects and tasks.
-- **Personal Diary**: Keep a secure, local journal for your daily thoughts and reflections.
-- **Local-First & Private**: All your data is securely stored locally on your machine. No cloud syncs, no privacy concerns.
+- **Recent Tasks & Time Tracker**: Organize active, overdue, and completed tasks with live session timers.
+- **Habit Tracking**: Weekly check-in grid plus Month & Year progress calendars.
+- **Weekly Planner**: Horizontal 7-day planning board with inline goals and daily notes.
+- **Personal Diary**: Distraction-free journal with debounced auto-save and entry archive.
+- **Notes Tree**: Infinite nested notebooks with full-text search, inline editing, and undoable delete.
+- **Project Ideas**: Card grid for tracking project concepts and quick idea capture.
+- **Local-First & Private**: All your data stays locally in SQLite with no cloud dependencies.
 
 TrackerX stores its local application data in `%LOCALAPPDATA%\TrackerX` on Windows. The SQLite database is `trackerx.sqlite3`, and backups are stored in the `backups` subdirectory.
 
 ## 🛠️ Technology Stack
 
-- **Language**: [Python 3.10+](https://www.python.org/)
-- **GUI Framework**: [PySide6](https://doc.qt.io/qtforpython-6/) (Qt for Python)
-- **Packaging**: [PyInstaller](https://pyinstaller.org/)
+- **Language**: [Rust](https://www.rust-lang.org/) (Edition 2024)
+- **GUI Framework**: [egui / eframe](https://github.com/emilk/egui)
+- **Database**: [SQLite](https://www.sqlite.org/) via `rusqlite` (bundled)
+- **Vector Icons**: [resvg](https://github.com/linebender/resvg)
 
-## 🚀 Installation & Setup
+## 🚀 Building & Running
 
 1. **Clone the repository:**
    ```bash
@@ -44,38 +47,16 @@ TrackerX stores its local application data in `%LOCALAPPDATA%\TrackerX` on Windo
    cd TrackerX
    ```
 
-2. **Create a virtual environment (Optional but recommended):**
+2. **Run in release mode:**
    ```bash
-   python -m venv .venv
-   # On Windows:
-   .venv\Scripts\activate
-   # On macOS/Linux:
-   source .venv/bin/activate
+   cargo run --release
    ```
 
-3. **Install the package and dependencies:**
+3. **Build standalone executable:**
    ```bash
-   pip install -r requirements.txt
-   # Or install it locally as a module:
-   pip install -e .
+   cargo build --release
    ```
-
-## 🎮 Usage
-
-To launch the TrackerX application, run:
-```bash
-python main.py
-```
-*Alternatively, if installed as a package, you can just run `trackerx` in your terminal.*
-
-## 📦 Building the Executable
-
-To bundle the application into a standalone executable (using `TrackerX.spec`), run:
-```bash
-pip install pyinstaller
-pyinstaller TrackerX.spec
-```
-The compiled executable will be generated inside the `dist/` directory.
+   The compiled binary will be generated at `target/release/trackerx.exe`.
 
 ## 🤝 Contributing
 

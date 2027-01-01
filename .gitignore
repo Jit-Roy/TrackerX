@@ -1,16 +1,22 @@
-.venv/
-__pycache__/
-*.pyc
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-build/
-dist/
-*.spec
+# Rust / Cargo
+/target/
+**/*.rs.bk
+*.pdb
+*.exe
+*.msi
+
+# Databases & Local App Data
 *.db
 *.sqlite
 *.sqlite3
+*.sqlite3-*
 backups/
-.conda/
-trackerx.egg-info/
+.trackerx/
 settings.json
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini
