@@ -3,6 +3,7 @@ name = "trackerx"
 version = "1.0.0"
 edition = "2024"
 description = "Desktop productivity and goal tracking suite"
+build = "build.rs"
 
 [[bin]]
 name = "trackerx"
@@ -25,3 +26,6 @@ windows-sys = { version = "0.101.0", features = [
     "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
 ] }
+
+[target.'cfg(windows)'.build-dependencies]
+winres = "0.1.12"
